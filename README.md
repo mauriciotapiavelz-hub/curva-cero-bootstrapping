@@ -38,4 +38,4 @@ Salida: `data/curva.csv` con 130 periodos (≈ 10 años).
 
 ## Límites
 
-Una sola curva, sin separar curva de descuento y de proyección, sin convexidad ni ajustes por colateral. Es una base para extender, no un modelo de producción.
+Al ser un proyecto académico para ejemplificar admite una sola curva, sin separar curva de descuento y de proyección, sin convexidad ni ajustes por colateral.
