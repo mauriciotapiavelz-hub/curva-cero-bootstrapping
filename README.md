@@ -68,9 +68,3 @@ El VaR usa un **proxy**, no historia de swaps: TIIE 28d para el primer nodo y, p
 - La prueba de Kupiec no evalúa si las excepciones ocurren agrupadas.
 - La interpolación lineal de la tasa par genera saltos en los forwards.
 - El roll-down es una aproximación a un periodo con la curva sin cambios.
-
-## Próximos pasos
-
-- Curva OIS de TIIE de Fondeo.
-- Comparar métodos de interpolación.
-- Prueba de Christoffersen.
