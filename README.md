@@ -1,41 +1,66 @@
-# Bootstrapping de curva cero (swaps TIIE 28d)
+# Curva TIIE 28d: valuación y riesgo de mercado de swaps
 
-Construcción de una curva de factores de descuento a partir de tasas par swap de mercado.
-Es la versión en Python de un proyecto que hice originalmente en Excel/VBA en 2022; aquí se
-completa el bootstrapping y se agregan validaciones.
+Proyecto en Python que construye una curva cero a partir de tasas par de swaps TIIE 28d, valúa swaps y mide su riesgo de mercado. Parte de un proyecto que hice originalmente en Excel/VBA en 2022.
+
+> La TIIE 28d es una referencia en transición hacia la TIIE de Fondeo. Este proyecto modela la convención **legacy**, con fecha de valuación 3 de noviembre de 2022.
 
 ## Qué hace
 
-1. **Calendario**: periodos de 28 días con días hábiles (feriados en `data/feriados.csv`), fracción de año Act/360.
-2. **Interpolación**: lineal, en días calendario, de la tasa par swap entre los nodos de mercado (`data/tasas.csv`).
-3. **Bootstrapping**: despeja cada factor de descuento con la condición de tasa par
+| Módulo | Contenido |
+|---|---|
+| `bootstrap_curva.py` | Calendario de 28 días con feriados (Act/360), interpolación lineal de la tasa par, bootstrapping y validación por revaluación |
+| `valuacion.py` | VPN, tasa par, flujos, carry y roll-down de swaps que inician en spot |
+| `sensibilidades.py` | DV01 paralelo y por nodo, y cobertura con swaps a la par |
+| `riesgo.py` | VaR y Expected Shortfall por simulación histórica, backtesting de Kupiec y estrés |
+| `descargar_banxico.py` | Descarga de datos del SIE de Banxico y construcción de `historial.csv` |
 
-   `S_n · Σ(F_i · DF_i) = 1 − DF_n`  →  `DF_n = (1 − S_n · A_{n-1}) / (1 + S_n · F_n)`
-
-4. **Métricas**: tasa cero (simple Act/360 y continua) y forward a 28 días.
-5. **Validación**: revalúa cada swap de mercado con la curva (VPN ≈ 0) y revisa que los factores decrezcan.
-
-## Uso
+## Cómo ejecutarlo
 
 ```bash
 pip install numpy pandas
 python bootstrap_curva.py
-python bootstrap_curva.py --fixing 2022-11-03 --salida data/curva.csv
+python valuacion.py --plazo 65 --tasa 0.09 --posicion paga
+python sensibilidades.py --plazo 45
+python descargar_banxico.py   # requiere un token gratuito del SIE
+python riesgo.py --plazo 45
 ```
 
-Salida: `data/curva.csv` con 130 periodos (≈ 10 años).
+Los plazos se expresan en periodos de 28 días. Sin `historial.csv`, `riesgo.py` usa datos simulados y lo indica en la salida.
 
-## Supuestos
+## Resultados de ejemplo
 
-- Fixing 2022-11-03; la fecha spot es el siguiente día hábil.
-- El nodo `TIIE` se toma como la tasa par del primer periodo de 28 días. El nodo `1D` no se usa.
-- Los factores de descuento son respecto a la fecha spot.
-- Interpolación lineal sobre la tasa par; no es la única opción (log-lineal sobre DF o splines dan otra curva).
+Swap de 45 periodos (~3.5 años), nocional de 100 millones de pesos, paga fija a la par.
 
-## Cambios frente al Excel original
+| Medida | Resultado (MXN) |
+|---|---|
+| DV01 paralelo | 29,709 |
+| DV01 en nodo de 3 años / 4 años | 15,999 / 13,714 |
+| VaR 99%, 1 día | 412,703 |
+| Expected Shortfall 97.5%, 1 día | 457,338 |
+| Backtest (250 días) | 3 excepciones vs. 2.5 esperadas |
+| Kupiec | p = 0.758, no se rechaza al 5% |
+| Paralelo +100 / -100 pb | +2,922,148 / -3,021,793 |
+| Empinamiento / aplanamiento | -474,334 / +470,075 |
 
-- Se agregó el cálculo de factores de descuento, que no estaba implementado.
+La cobertura consiste en recibir fija por 61.0 millones a 39 periodos y 40.8 millones a 52 periodos.
 
-## Límites
+## Datos
 
-Al ser un proyecto académico para ejemplificar admite una sola curva, sin separar curva de descuento y de proyección, sin convexidad ni ajustes por colateral.
+El VaR usa un **proxy**, no historia de swaps: TIIE 28d para el primer nodo y, para los demás, Cetes y Bonos M del vector de precios de Banxico, interpolados al plazo de cada nodo. Ventana de 500 días para el VaR y 250 para el backtest.
+
+## Supuestos y limitaciones
+
+- Una sola curva para proyectar y descontar.
+- Solo swaps que inician en spot; no valúa posiciones ya empezadas.
+- El proxy gubernamental no captura el riesgo de base entre swaps y bonos.
+- Los cambios de bono de referencia pueden producir saltos artificiales.
+- El backtest es hipotético: cartera y curva base constantes.
+- La prueba de Kupiec no evalúa si las excepciones ocurren agrupadas.
+- La interpolación lineal de la tasa par genera saltos en los forwards.
+- El roll-down es una aproximación a un periodo con la curva sin cambios.
+
+## Próximos pasos
+
+- Curva OIS de TIIE de Fondeo.
+- Comparar métodos de interpolación.
+- Prueba de Christoffersen.
