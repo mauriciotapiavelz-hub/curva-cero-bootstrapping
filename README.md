@@ -12,17 +12,19 @@ Proyecto en Python que construye una curva cero a partir de tasas par de swaps T
 | `valuacion.py` | VPN, tasa par, flujos, carry y roll-down de swaps que inician en spot |
 | `sensibilidades.py` | DV01 paralelo y por nodo, y cobertura con swaps a la par |
 | `riesgo.py` | VaR y Expected Shortfall por simulación histórica, backtesting de Kupiec y estrés |
+| `graficas.py` | Gráficas de curva, DV01 y backtest |
 | `descargar_banxico.py` | Descarga de datos del SIE de Banxico y construcción de `historial.csv` |
 
 ## Cómo ejecutarlo
 
 ```bash
-pip install numpy pandas
+pip install numpy pandas matplotlib
 python bootstrap_curva.py
 python valuacion.py --plazo 65 --tasa 0.09 --posicion paga
 python sensibilidades.py --plazo 45
 python descargar_banxico.py   # requiere un token gratuito del SIE
 python riesgo.py --plazo 45
+python graficas.py
 ```
 
 Los plazos se expresan en periodos de 28 días. Sin `historial.csv`, `riesgo.py` usa datos simulados y lo indica en la salida.
@@ -44,6 +46,14 @@ Swap de 45 periodos (~3.5 años), nocional de 100 millones de pesos, paga fija a
 
 La cobertura consiste en recibir fija por 61.0 millones a 39 periodos y 40.8 millones a 52 periodos.
 
+## Gráficas
+
+![Curva par, cero y forward](img/curva.png)
+
+![DV01 por nodo](img/dv01.png)
+
+![Backtest del VaR](img/backtest.png)
+
 ## Datos
 
 El VaR usa un **proxy**, no historia de swaps: TIIE 28d para el primer nodo y, para los demás, Cetes y Bonos M del vector de precios de Banxico, interpolados al plazo de cada nodo. Ventana de 500 días para el VaR y 250 para el backtest.
@@ -58,3 +68,9 @@ El VaR usa un **proxy**, no historia de swaps: TIIE 28d para el primer nodo y, p
 - La prueba de Kupiec no evalúa si las excepciones ocurren agrupadas.
 - La interpolación lineal de la tasa par genera saltos en los forwards.
 - El roll-down es una aproximación a un periodo con la curva sin cambios.
+
+## Próximos pasos
+
+- Curva OIS de TIIE de Fondeo.
+- Comparar métodos de interpolación.
+- Prueba de Christoffersen.
